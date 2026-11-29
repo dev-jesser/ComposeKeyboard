@@ -11,6 +11,7 @@ private class RecordingInput : KeyboardInput {
     val events = mutableListOf<String>()
     override fun commit(text: String) { events += "commit:$text" }
     override fun backspace() { events += "backspace" }
+    override fun moveCursor(offset: Int) { events += "cursor:$offset" }
     override fun enter() { events += "enter" }
     override fun dismiss() { events += "dismiss" }
 }
@@ -138,5 +139,13 @@ class KeyboardStateTest {
         state.onKey(SoftKey.Action(KeyAction.ShowMoreSymbols), input)
         state.onKey(SoftKey.Action(KeyAction.ShowLetters), input)
         assertEquals(KeyboardPage.Letters, state.page)
+    }
+
+    @Test
+    fun cursorKeysMoveTheCursorByOneCharacter() {
+        start()
+        state.onKey(SoftKey.Action(KeyAction.CursorLeft), input)
+        state.onKey(SoftKey.Action(KeyAction.CursorRight), input)
+        assertEquals(listOf("cursor:-1", "cursor:1"), input.events)
     }
 }

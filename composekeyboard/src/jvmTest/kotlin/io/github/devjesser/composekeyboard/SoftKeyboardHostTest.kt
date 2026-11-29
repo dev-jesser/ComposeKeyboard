@@ -348,4 +348,27 @@ class SoftKeyboardHostTest {
             "content is laid out above the keyboard",
         )
     }
+
+    @Test
+    fun cursorKeysMoveTheCursorInTheField() = runComposeUiTest {
+        var text by mutableStateOf("")
+        setContent {
+            SoftKeyboardHost {
+                BasicTextField(value = text, onValueChange = { text = it }, modifier = Modifier.testTag("field"))
+            }
+        }
+        focus("field")
+        awaitKey("a")
+        press("a")
+        press("b")
+        press("CursorLeft")
+        press("x")
+        waitForIdle()
+        assertEquals("axb", text)
+
+        press("CursorRight")
+        press("y")
+        waitForIdle()
+        assertEquals("axby", text)
+    }
 }

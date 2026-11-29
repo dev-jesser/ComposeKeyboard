@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,12 +26,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -64,6 +65,9 @@ private const val RepeatIntervalMs = 55L
  *   changes height when switching pages. When left unspecified, each key is
  *   `theme.dimensions.keyHeight` tall and a page's height follows from its number of rows.
  *   `SoftKeyboardHost(heightFraction = ...)` computes this from the window size for you.
+ *
+ * Text and icons on the keys scale with the key height (so a taller keyboard gets bigger text), unless
+ * `theme.dimensions.keyFontSize` / `labelFontSize` / `iconSize` are set, which fixes them.
  */
 @Composable
 fun SoftKeyboard(
@@ -79,6 +83,17 @@ fun SoftKeyboard(
     val fixedHeight = height.isSpecified
     val dimensions = theme.dimensions
     val cellPadding = dimensions.keySpacing / 2
+
+    // Text and icons follow the key height unless the theme fixes them.
+    val density = LocalDensity.current
+    val rowHeight = referenceRowHeight(dimensions, layouts, height)
+    val sizes = KeySizes(
+        keyFont = if (dimensions.keyFontSize.isSpecified) dimensions.keyFontSize
+        else with(density) { (rowHeight * AutoKeyFontPerRowHeight).toSp() },
+        labelFont = if (dimensions.labelFontSize.isSpecified) dimensions.labelFontSize
+        else with(density) { (rowHeight * AutoLabelFontPerRowHeight).toSp() },
+        icon = if (dimensions.iconSize.isSpecified) dimensions.iconSize else rowHeight * AutoIconPerRowHeight,
+    )
 
     Box(
         modifier = modifier
@@ -100,7 +115,7 @@ fun SoftKeyboard(
                         if (key is SoftKey.Gap) {
                             Spacer(cell)
                         } else {
-                            KeyButton(key, state, input, enterKeyStyle, theme, cell.padding(cellPadding))
+                            KeyButton(key, state, input, enterKeyStyle, theme, sizes, cell.padding(cellPadding))
                         }
                     }
                 }
@@ -116,6 +131,7 @@ private fun KeyButton(
     input: KeyboardInput,
     enterKeyStyle: EnterKeyStyle,
     theme: KeyboardTheme,
+    sizes: KeySizes,
     modifier: Modifier,
 ) {
     val colors = theme.colors
@@ -176,24 +192,27 @@ private fun KeyButton(
         when (key) {
             is SoftKey.Character -> {
                 val shifted = state.shift != ShiftState.Off && state.page == KeyboardPage.Letters
-                KeyLabel(if (shifted) key.upper else key.lower, content, theme.dimensions.keyFontSize)
+                KeyLabel(if (shifted) key.upper else key.lower, content, sizes.keyFont)
             }
             is SoftKey.Action -> when (key.action) {
                 KeyAction.Shift -> KeyIconView(
                     if (state.shift == ShiftState.Locked) KeyIcon.ShiftLocked else KeyIcon.Shift,
                     content,
+                    sizes.icon,
                 )
-                KeyAction.Backspace -> KeyIconView(KeyIcon.Backspace, content)
-                KeyAction.Dismiss -> KeyIconView(KeyIcon.Dismiss, content)
+                KeyAction.Backspace -> KeyIconView(KeyIcon.Backspace, content, sizes.icon)
+                KeyAction.Dismiss -> KeyIconView(KeyIcon.Dismiss, content, sizes.icon)
+                KeyAction.CursorLeft -> KeyIconView(KeyIcon.CursorLeft, content, sizes.icon)
+                KeyAction.CursorRight -> KeyIconView(KeyIcon.CursorRight, content, sizes.icon)
                 KeyAction.Enter -> {
                     val label = enterKeyStyle.label
-                    if (label == null) KeyIconView(KeyIcon.Enter, content)
-                    else KeyLabel(label, content, theme.dimensions.labelFontSize)
+                    if (label == null) KeyIconView(KeyIcon.Enter, content, sizes.icon)
+                    else KeyLabel(label, content, sizes.labelFont)
                 }
-                KeyAction.ShowSymbols -> KeyLabel("?123", content, theme.dimensions.labelFontSize)
-                KeyAction.ShowMoreSymbols -> KeyLabel("More", content, theme.dimensions.labelFontSize)
-                KeyAction.ShowLetters -> KeyLabel("ABC", content, theme.dimensions.labelFontSize)
-                KeyAction.Space -> KeyLabel("Space", content, theme.dimensions.labelFontSize)
+                KeyAction.ShowSymbols -> KeyLabel("?123", content, sizes.labelFont)
+                KeyAction.ShowMoreSymbols -> KeyLabel("More", content, sizes.labelFont)
+                KeyAction.ShowLetters -> KeyLabel("ABC", content, sizes.labelFont)
+                KeyAction.Space -> KeyLabel("Space", content, sizes.labelFont)
             }
             is SoftKey.Gap -> Unit
         }
@@ -209,6 +228,10 @@ private fun KeyLabel(text: String, color: Color, fontSize: TextUnit) {
 }
 
 @Composable
-private fun KeyIconView(icon: KeyIcon, color: Color) {
-    Canvas(Modifier.size(28.dp)) { drawKeyIcon(icon, color) }
+private fun KeyIconView(icon: KeyIcon, color: Color, size: Dp) {
+    Canvas(Modifier.size(size)) { drawKeyIcon(icon, color) }
 }
+
+/** The text and icon sizes the keys are drawn with. */
+@Immutable
+private class KeySizes(val keyFont: TextUnit, val labelFont: TextUnit, val icon: Dp)

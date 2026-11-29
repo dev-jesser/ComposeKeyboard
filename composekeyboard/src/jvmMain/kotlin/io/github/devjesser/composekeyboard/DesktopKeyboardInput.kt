@@ -7,6 +7,7 @@ import androidx.compose.ui.text.input.CommitTextCommand
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.ImeOptions
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.MoveCursorCommand
 
 /**
  * Sends key presses to the text field that currently owns the platform text-input session,
@@ -24,6 +25,10 @@ internal class DesktopKeyboardInput(
 
     override fun backspace() {
         request.onEditCommand(listOf(BackspaceCommand()))
+    }
+
+    override fun moveCursor(offset: Int) {
+        request.onEditCommand(listOf(MoveCursorCommand(offset)))
     }
 
     override fun enter() {

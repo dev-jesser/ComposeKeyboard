@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 @Immutable
 class KeyboardColors(
@@ -24,8 +23,16 @@ class KeyboardDimensions(
     val keySpacing: Dp = 6.dp,
     val cornerRadius: Dp = 8.dp,
     val outerPadding: Dp = 8.dp,
-    val keyFontSize: TextUnit = 22.sp,
-    val labelFontSize: TextUnit = 16.sp,
+    /**
+     * Size of the characters on the keys. [TextUnit.Unspecified] (the default) scales it with the
+     * key height, so a taller keyboard (for example `heightFraction = 0.5f`) gets bigger text; it is
+     * 22sp for the default 56dp keys. Set a value to fix the size and turn the scaling off.
+     */
+    val keyFontSize: TextUnit = TextUnit.Unspecified,
+    /** Size of the text on keys such as "?123" and "Space". Unspecified scales with the key height (16sp at 56dp). */
+    val labelFontSize: TextUnit = TextUnit.Unspecified,
+    /** Size of the key icons (backspace, shift, ...). Unspecified scales with the key height (28dp at 56dp). */
+    val iconSize: Dp = Dp.Unspecified,
 )
 
 @Immutable

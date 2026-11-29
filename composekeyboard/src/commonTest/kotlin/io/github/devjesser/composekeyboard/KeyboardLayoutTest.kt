@@ -81,4 +81,29 @@ class KeyboardLayoutTest {
         assertTrue(KeyAction.ShowLetters in actionsOf(KeyboardPage.Symbols))
         assertTrue(KeyAction.ShowLetters in actionsOf(KeyboardPage.MoreSymbols))
     }
+
+    @Test
+    fun lettersPageHasEveryKeyOfTheTabTipLettersScreen() {
+        val keys = layouts.letters.rows.flatten()
+        val typed = keys.filterIsInstance<SoftKey.Character>().map { it.lower }
+        ("abcdefghijklmnopqrstuvwxyz" + "',.?").forEach { assertTrue(it.toString() in typed, "missing $it") }
+
+        val actions = keys.filterIsInstance<SoftKey.Action>().map { it.action }
+        assertEquals(2, actions.count { it == KeyAction.Shift }, "TabTip has a Shift key on each side")
+        listOf(
+            KeyAction.Backspace, KeyAction.Enter, KeyAction.Space, KeyAction.ShowSymbols,
+            KeyAction.CursorLeft, KeyAction.CursorRight, KeyAction.Dismiss,
+        ).forEach { assertTrue(it in actions, "missing $it") }
+    }
+
+    @Test
+    fun symbolsPagesSplitTheNumpadFromTheSymbols() {
+        listOf(KeyboardPage.Symbols, KeyboardPage.MoreSymbols).forEach { page ->
+            layouts.layoutFor(page).rows.forEach { row ->
+                val firstDigit = row.indexOfFirst { it is SoftKey.Character && it.lower in "0123456789" }
+                assertTrue(firstDigit > 0 && row[firstDigit - 1] is SoftKey.Gap, "$page: no split before the numpad in $row")
+                assertTrue(row.count { it is SoftKey.Gap } >= 2, "$page: needs a split on each side of the numpad in $row")
+            }
+        }
+    }
 }

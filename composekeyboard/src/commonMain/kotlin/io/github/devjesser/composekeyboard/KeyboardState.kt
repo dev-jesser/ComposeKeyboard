@@ -17,6 +17,9 @@ interface KeyboardInput {
     /** Delete the selection, or the character before the cursor. */
     fun backspace()
 
+    /** Move the cursor by [offset] characters (negative = left); an existing selection is cancelled first. */
+    fun moveCursor(offset: Int) {}
+
     /** The Enter / action key was pressed. */
     fun enter()
 
@@ -90,6 +93,8 @@ class KeyboardState(
                 KeyAction.Backspace -> input.backspace()
                 KeyAction.Enter -> input.enter()
                 KeyAction.Space -> input.commit(" ")
+                KeyAction.CursorLeft -> input.moveCursor(-1)
+                KeyAction.CursorRight -> input.moveCursor(1)
                 KeyAction.ShowLetters -> page = KeyboardPage.Letters
                 KeyAction.ShowSymbols -> page = KeyboardPage.Symbols
                 KeyAction.ShowMoreSymbols -> page = KeyboardPage.MoreSymbols

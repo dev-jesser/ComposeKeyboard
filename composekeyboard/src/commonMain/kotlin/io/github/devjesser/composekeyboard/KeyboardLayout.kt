@@ -14,6 +14,12 @@ enum class KeyAction {
     /** From the symbols page to the second page of less common symbols. */
     ShowMoreSymbols,
     Dismiss,
+
+    /** Move the cursor one character to the left. */
+    CursorLeft,
+
+    /** Move the cursor one character to the right. */
+    CursorRight,
 }
 
 /** A single cell in a keyboard row. [weight] is the key's relative width within its row. */
@@ -32,7 +38,7 @@ sealed interface SoftKey {
         override val id: String get() = lower
     }
 
-    /** A key that performs an [action]. Repeatable keys (Backspace) repeat while held. */
+    /** A key that performs an [action]. Repeatable keys (Backspace, the cursor keys) repeat while held. */
     data class Action(
         val action: KeyAction,
         override val weight: Float = 1f,
@@ -80,50 +86,57 @@ class KeyboardLayoutSet(
     companion object {
         /** US English QWERTY with a number row, symbols page and numeric pad. */
         val EnglishQwerty: KeyboardLayoutSet = KeyboardLayoutSet(
+            // The keys of the Windows TabTip letters page (both Shift keys, ' , . ? and the cursor
+            // arrows), plus a number row and the characters usernames need (- @ _). Every row adds
+            // up to 13 units so the columns line up.
             letters = KeyboardLayout(
                 rows = listOf(
-                    chars("1234567890") + SoftKey.Action(KeyAction.Backspace, 1.5f, repeatable = true),
-                    chars("qwertyuiop") + SoftKey.Character("@", weight = 0.75f) + SoftKey.Character("_", weight = 0.75f),
-                    listOf<SoftKey>(SoftKey.Gap(0.5f)) + chars("asdfghjkl") + SoftKey.Action(KeyAction.Enter, 2f),
-                    listOf<SoftKey>(SoftKey.Action(KeyAction.Shift, 1.5f)) + chars("zxcvbnm") + chars(",.-"),
+                    chars("1234567890") + SoftKey.Character("-") + SoftKey.Action(KeyAction.Backspace, 2f, repeatable = true),
+                    chars("qwertyuiop") + SoftKey.Character("@", weight = 1.5f) + SoftKey.Character("_", weight = 1.5f),
+                    listOf<SoftKey>(SoftKey.Gap(0.5f)) + chars("asdfghjkl") + SoftKey.Character("'") +
+                        SoftKey.Action(KeyAction.Enter, 2.5f),
+                    listOf<SoftKey>(SoftKey.Action(KeyAction.Shift, 1.5f)) + chars("zxcvbnm") + chars(",.?") +
+                        SoftKey.Action(KeyAction.Shift, 1.5f),
                     listOf(
                         SoftKey.Action(KeyAction.ShowSymbols, 1.5f),
-                        SoftKey.Action(KeyAction.Space, 7.5f),
-                        SoftKey.Character("?"),
+                        SoftKey.Action(KeyAction.Space, 8f),
+                        SoftKey.Action(KeyAction.CursorLeft, repeatable = true),
+                        SoftKey.Action(KeyAction.CursorRight, repeatable = true),
                         SoftKey.Action(KeyAction.Dismiss, 1.5f),
                     ),
                 ),
             ),
-            // Symbols on the left, a numpad on the right, always together in one page — the
-            // layout of the Windows TabTip's "&123" page. Each row's keys still add up to the
-            // same total weight (7 symbol columns + 3 numpad columns + 1.5 for the right-hand
-            // action key = 11.5), so it lines up like every other page; no separate "block"
-            // concept was needed for this.
+            // Symbols on the left, a numpad on the right, always together in one page, with a small
+            // split between the blocks like the Windows TabTip's "&123" page. Each row adds up to
+            // 12.5 units: 7 symbol columns + split + 3 numpad columns + split + 1.5 for the
+            // right-hand action key.
             symbols = KeyboardLayout(
                 rows = listOf(
-                    chars("!@#\$%&*") + chars("123") + SoftKey.Action(KeyAction.Backspace, 1.5f, repeatable = true),
-                    chars("()-_=+~") + chars("456") + SoftKey.Gap(1.5f),
-                    chars("\\;:\"'/^") + chars("789") + SoftKey.Action(KeyAction.Enter, 1.5f),
+                    chars("!@#\$%&*") + split() + chars("123") + split() +
+                        SoftKey.Action(KeyAction.Backspace, 1.5f, repeatable = true),
+                    chars("()-_=+~") + split() + chars("456") + SoftKey.Gap(2f),
+                    chars("\\;:\"'/^") + split() + chars("789") + split() + SoftKey.Action(KeyAction.Enter, 1.5f),
                     listOf(
                         SoftKey.Action(KeyAction.ShowLetters, 1f),
                         SoftKey.Action(KeyAction.ShowMoreSymbols, 1f),
                         SoftKey.Action(KeyAction.Space, 5f),
-                    ) + listOf(SoftKey.Character("0", weight = 2f), SoftKey.Character(".")) +
+                    ) + split() + listOf(SoftKey.Character("0", weight = 2f), SoftKey.Character(".")) + split() +
                         SoftKey.Action(KeyAction.Dismiss, 1.5f),
                 ),
             ),
             // The symbols that do not fit on the first page (like the second page behind the circled
-            // arrows on the TabTip symbols page), with the same numpad on the right.
+            // arrows on the TabTip symbols page), with the same numpad and splits on the right.
             moreSymbols = KeyboardLayout(
                 rows = listOf(
-                    chars("[]{}<>|") + chars("123") + SoftKey.Action(KeyAction.Backspace, 1.5f, repeatable = true),
-                    chars("`~^?") + SoftKey.Gap(3f) + chars("456") + SoftKey.Gap(1.5f),
-                    listOf<SoftKey>(SoftKey.Gap(7f)) + chars("789") + SoftKey.Action(KeyAction.Enter, 1.5f),
+                    chars("[]{}<>|") + split() + chars("123") + split() +
+                        SoftKey.Action(KeyAction.Backspace, 1.5f, repeatable = true),
+                    chars("`~^?") + SoftKey.Gap(3.5f) + chars("456") + SoftKey.Gap(2f),
+                    listOf<SoftKey>(SoftKey.Gap(7.5f)) + chars("789") + split() + SoftKey.Action(KeyAction.Enter, 1.5f),
                     listOf(
                         SoftKey.Action(KeyAction.ShowLetters, 1f),
                         SoftKey.Action(KeyAction.ShowSymbols, 1f),
                         SoftKey.Action(KeyAction.Space, 5f),
-                    ) + listOf(SoftKey.Character("0", weight = 2f), SoftKey.Character(".")) +
+                    ) + split() + listOf(SoftKey.Character("0", weight = 2f), SoftKey.Character(".")) + split() +
                         SoftKey.Action(KeyAction.Dismiss, 1.5f),
                 ),
             ),
@@ -140,5 +153,8 @@ class KeyboardLayoutSet(
 
         private fun chars(text: String, weight: Float = 1f): List<SoftKey> =
             text.map { SoftKey.Character(it.toString(), weight = weight) }
+
+        /** The small space between the symbols block and the numpad block. */
+        private fun split(): SoftKey = SoftKey.Gap(0.5f)
     }
 }

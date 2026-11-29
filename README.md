@@ -127,8 +127,10 @@ SoftKeyboardHost(heightFraction = 0.5f) { MyApp() }
 
 Every page then has exactly that height (the rows share it equally, so the 4-row symbols page gets taller keys
 than the 5-row letters page) and the keyboard no longer jumps in height when switching pages. The value is clamped
-to 0.2-0.8. Font sizes do not scale with it; raise `KeyboardDimensions.keyFontSize` / `labelFontSize` if
-bigger keys call for bigger text. The demo has a slider for trying values.
+to 0.2-0.8. Key text and icons scale with the key height, so at 0.5f you get bigger text than at 0.35f (22sp at the
+default 56dp keys, about 29sp at half of a 762dp window). To fix them instead, set
+`KeyboardDimensions.keyFontSize` / `labelFontSize` / `iconSize`; a value you set is used as is. The demo has a
+slider for trying heights.
 
 ### Reacting to the keyboard
 
@@ -180,7 +182,7 @@ In a **multi-line** field with no explicit `ImeAction`, Enter inserts a line bre
 | `KeyboardType` | Page |
 |---|---|
 | `Number`, `Phone`, `Decimal`, `NumberPassword` | Numeric pad (digits, `.`, `/`, `-`) |
-| everything else (`Text`, `Password`, `Email`, `Uri`, ...) | QWERTY (`@ _ - . , ?` are on the main page; more symbols via `?123`, and `[ ] { } < > | ` ~ ^ ?` behind its **More** key) |
+| everything else (`Text`, `Password`, `Email`, `Uri`, ...) | QWERTY (the number row, `@ _ - ' , . ?` and the ‹ › cursor keys are on the main page; more symbols via `?123`, and `[ ] { } < > | ` ~ ^ ?` behind its **More** key) |
 
 Tip: `PasswordVisualTransformation` alone does not set the keyboard type. Add
 `keyboardType = KeyboardType.Password` as shown above.

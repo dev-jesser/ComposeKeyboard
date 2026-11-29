@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 
-internal enum class KeyIcon { Backspace, Shift, ShiftLocked, Enter, Dismiss }
+internal enum class KeyIcon { Backspace, Shift, ShiftLocked, Enter, Dismiss, CursorLeft, CursorRight }
 
 /**
  * Draws key icons as vector paths on a 24x24 grid, so they do not depend on the glyph coverage
@@ -49,5 +49,7 @@ internal fun DrawScope.drawKeyIcon(icon: KeyIcon, color: Color) {
             drawPath(path { pt(6f, 8f, first = true); pt(12f, 14f); pt(18f, 8f) }, color, style = stroke)
             drawPath(path { pt(6f, 19f, first = true); pt(18f, 19f) }, color, style = stroke)
         }
+        KeyIcon.CursorLeft -> drawPath(path { pt(15f, 5f, first = true); pt(8f, 12f); pt(15f, 19f) }, color, style = stroke)
+        KeyIcon.CursorRight -> drawPath(path { pt(9f, 5f, first = true); pt(16f, 12f); pt(9f, 19f) }, color, style = stroke)
     }
 }
